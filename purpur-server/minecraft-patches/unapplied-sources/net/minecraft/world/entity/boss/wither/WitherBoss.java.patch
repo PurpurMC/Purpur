@@ -1,0 +1,81 @@
+From 7b219df9204f3ae71ec59d1c56d744bd85c56126 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 05:37:42 -0800
+Subject: [PATCH] purpur File Patches
+
+
+diff --git a/net/minecraft/world/entity/boss/wither/WitherBoss.java b/net/minecraft/world/entity/boss/wither/WitherBoss.java
+index 1ab44f34b5d18d12259717444370f886b3a56144..d82f461c2f71f1fe5a58ca6977b04f7472464d4b 100644
+--- a/net/minecraft/world/entity/boss/wither/WitherBoss.java
++++ b/net/minecraft/world/entity/boss/wither/WitherBoss.java
+@@ -81,6 +81,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+     private static final TargetingConditions.Selector LIVING_ENTITY_SELECTOR = (target, level) -> !target.is(EntityTypeTags.WITHER_FRIENDS)
+         && target.attackable();
+     private static final TargetingConditions TARGETING_CONDITIONS = TargetingConditions.forCombat().range(20.0).selector(LIVING_ENTITY_SELECTOR);
++    private java.util.@Nullable UUID summoner; // Purpur - Summoner API
+ 
+     public WitherBoss(final EntityType<? extends WitherBoss> type, final Level level) {
+         super(type, level);
+@@ -89,6 +90,16 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+         this.xpReward = 50;
+     }
+ 
++    // Purpur start - Summoner API
++    public java.util.@Nullable UUID getSummoner() {
++        return summoner;
++    }
++
++    public void setSummoner(java.util.@Nullable UUID summoner) {
++        this.summoner = summoner;
++    }
++    // Purpur end - Summoner API
++
+     @Override
+     protected PathNavigation createNavigation(final Level level) {
+         FlyingPathNavigation flyingPathNavigation = new FlyingPathNavigation(this, level);
+@@ -121,6 +132,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+     protected void addAdditionalSaveData(final ValueOutput output) {
+         super.addAdditionalSaveData(output);
+         output.putInt("Invul", this.getInvulnerableTicks());
++        output.storeNullable("Purpur.Summoner", net.minecraft.core.UUIDUtil.CODEC, getSummoner()); // Purpur - Summoner API
+     }
+ 
+     @Override
+@@ -130,6 +142,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+         if (this.hasCustomName()) {
+             this.bossEvent.setName(this.getDisplayName());
+         }
++        this.setSummoner(input.read("Purpur.Summoner", net.minecraft.core.UUIDUtil.CODEC).orElse(null)); // Purpur - Summoner API
+     }
+ 
+     @Override
+@@ -273,7 +286,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+                     level.explode(this, this.getX(), this.getEyeY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB);
+                 }
+                 // CraftBukkit end
+-                if (!this.isSilent()) {
++                if (!this.isSilent() && level.purpurConfig.witherPlaySpawnSound) { // Purpur - Toggle for Wither's spawn sound
+                     // CraftBukkit start - Use relative location for far away sounds
+                     // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
+                     int viewDistance = level.getCraftServer().getViewDistance() * 16;
+@@ -377,8 +390,10 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+                 }
+             }
+ 
+-            if (this.tickCount % 20 == 0) {
+-                this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
++            // Purpur start - Customizable wither health and healing - customizable heal rate and amount
++            if (this.tickCount % level().purpurConfig.witherHealthRegenDelay == 0) {
++                this.heal(level().purpurConfig.witherHealthRegenAmount, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
++            // Purpur end - Customizable wither health and healing
+             }
+ 
+             this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
+@@ -584,6 +599,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+ 
+     @Override
+     protected boolean canRide(final Entity vehicle) {
++        if (this.level().purpurConfig.witherCanRideVehicles) return this.boardingCooldown <= 0; // Purpur - Configs for if Wither/Ender Dragon can ride vehicles
+         return false;
+     }
+ 

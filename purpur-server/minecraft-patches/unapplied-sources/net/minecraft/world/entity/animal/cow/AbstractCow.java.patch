@@ -1,0 +1,100 @@
+From 7b219df9204f3ae71ec59d1c56d744bd85c56126 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 05:37:42 -0800
+Subject: [PATCH] purpur File Patches
+
+
+diff --git a/net/minecraft/world/entity/animal/cow/AbstractCow.java b/net/minecraft/world/entity/animal/cow/AbstractCow.java
+index cd8754cdd7a6ba13a2ac3ea516d24d04647e1fae..c87dcbf2cf1dfc1f2fcad17c610d4bbc66a8452d 100644
+--- a/net/minecraft/world/entity/animal/cow/AbstractCow.java
++++ b/net/minecraft/world/entity/animal/cow/AbstractCow.java
+@@ -41,7 +41,7 @@ public abstract class AbstractCow extends Animal {
+         this.goalSelector.addGoal(0, new FloatGoal(this));
+         this.goalSelector.addGoal(1, new PanicGoal(this, 2.0));
+         this.goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+-        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, i -> i.is(ItemTags.COW_FOOD), false));
++        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, i -> level().purpurConfig.cowFeedMushrooms > 0 && (i.is(net.minecraft.world.level.block.Blocks.RED_MUSHROOM.asItem()) || i.is(net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM.asItem())) || i.is(ItemTags.COW_FOOD), false)); // Purpur - Cows eat mushrooms
+         this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
+         this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
+         this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
+@@ -101,6 +101,10 @@ public abstract class AbstractCow extends Animal {
+             ItemStack bucketOrMilkBucket = ItemUtils.createFilledResult(itemStack, player, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack())); // CraftBukkit
+             player.setItemInHand(hand, bucketOrMilkBucket);
+             return InteractionResult.SUCCESS;
++        // Purpur start - Cows eat mushrooms - feed mushroom to change to mooshroom
++        } else if (level().purpurConfig.cowFeedMushrooms > 0 && this.getType() != EntityTypes.MOOSHROOM && isMushroom(itemStack)) {
++            return this.feedMushroom(player, itemStack);
++        // Purpur end - Cows eat mushrooms
+         } else {
+             return super.mobInteract(player, hand);
+         }
+@@ -110,4 +114,69 @@ public abstract class AbstractCow extends Animal {
+     public EntityDimensions getDefaultDimensions(final Pose pose) {
+         return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+     }
++
++    // Purpur start - Cows eat mushrooms - feed mushroom to change to mooshroom
++    private int redMushroomsFed = 0;
++    private int brownMushroomsFed = 0;
++
++    private boolean isMushroom(ItemStack stack) {
++        return stack.getItem() == net.minecraft.world.level.block.Blocks.RED_MUSHROOM.asItem() || stack.getItem() == net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM.asItem();
++    }
++
++    private int incrementFeedCount(ItemStack stack) {
++        if (stack.getItem() == net.minecraft.world.level.block.Blocks.RED_MUSHROOM.asItem()) {
++            return ++redMushroomsFed;
++        } else {
++            return ++brownMushroomsFed;
++        }
++    }
++
++    private InteractionResult feedMushroom(Player player, ItemStack stack) {
++        level().broadcastEntityEvent(this, net.minecraft.world.entity.EntityEvent.IN_LOVE_HEARTS);
++        playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
++        if (incrementFeedCount(stack) < level().purpurConfig.cowFeedMushrooms) {
++            if (!player.getAbilities().instabuild) {
++                stack.shrink(1);
++            }
++            return InteractionResult.CONSUME; // require 5 mushrooms to transform (prevents mushroom duping)
++        }
++        MushroomCow mooshroom = EntityTypes.MOOSHROOM.create(level(), net.minecraft.world.entity.EntitySpawnReason.CONVERSION);
++        if (mooshroom == null) {
++            return InteractionResult.PASS;
++        }
++        if (stack.getItem() == net.minecraft.world.level.block.Blocks.BROWN_MUSHROOM.asItem()) {
++            mooshroom.setVariant(MushroomCow.Variant.BROWN);
++        } else {
++            mooshroom.setVariant(MushroomCow.Variant.RED);
++        }
++        mooshroom.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot());
++        mooshroom.setHealth(this.getHealth());
++        mooshroom.setAge(getAge());
++        mooshroom.copyPosition(this);
++        mooshroom.setYBodyRot(this.yBodyRot);
++        mooshroom.setYHeadRot(this.getYHeadRot());
++        mooshroom.yRotO = this.yRotO;
++        mooshroom.xRotO = this.xRotO;
++        if (this.hasCustomName()) {
++            mooshroom.setCustomName(this.getCustomName());
++        }
++        if (org.bukkit.craftbukkit.event.CraftEventFactory.callEntityTransformEvent(this, mooshroom, org.bukkit.event.entity.EntityTransformEvent.TransformReason.INFECTION).isCancelled()) {
++            return InteractionResult.PASS;
++        }
++        this.level().addFreshEntity(mooshroom);
++        this.remove(RemovalReason.DISCARDED, org.bukkit.event.entity.EntityRemoveEvent.Cause.DISCARD);
++        if (!player.getAbilities().instabuild) {
++            stack.shrink(1);
++        }
++        for (int i = 0; i < 15; ++i) {
++            ((net.minecraft.server.level.ServerLevel) level()).sendParticles(
++                net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
++                false, true,
++                getX() + random.nextFloat(), getY() + (random.nextFloat() * 2), getZ() + random.nextFloat(), 1,
++                random.nextGaussian() * 0.05D, random.nextGaussian() * 0.05D, random.nextGaussian() * 0.05D, 0
++            );
++        }
++        return InteractionResult.SUCCESS;
++    }
++    // Purpur end - Cows eat mushrooms
+ }

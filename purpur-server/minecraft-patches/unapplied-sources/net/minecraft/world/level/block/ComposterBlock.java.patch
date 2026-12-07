@@ -1,0 +1,74 @@
+From 7b219df9204f3ae71ec59d1c56d744bd85c56126 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 05:37:42 -0800
+Subject: [PATCH] purpur File Patches
+
+
+diff --git a/net/minecraft/world/level/block/ComposterBlock.java b/net/minecraft/world/level/block/ComposterBlock.java
+index c89b85391ab2b982b7a6f0f11f74599d5acbb0fa..893d9b18899d9b68bb1b3c6690be93492fb3f89d 100644
+--- a/net/minecraft/world/level/block/ComposterBlock.java
++++ b/net/minecraft/world/level/block/ComposterBlock.java
+@@ -126,17 +126,27 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
+         int fillLevel = state.getValue(LEVEL);
+         Compostable compostable = itemStack.get(DataComponents.COMPOSTABLE);
+         if (fillLevel < 8 && compostable != null) {
+-            if (fillLevel < 7 && level instanceof ServerLevel serverLevel) {
+-                // Paper start - call compost events
+-                BlockState newState = addLayer(player, state, serverLevel, pos, compostable, itemStack);
+-                if (newState == null) {
+-                    return InteractionResult.PASS;
+-                }
+-                // Paper end - call compost events
+-                level.levelEvent(LevelEvent.COMPOSTER_FILL, pos, state != newState ? 1 : 0);
+-                player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
+-                itemStack.consume(1, player);
++            // Purpur start - sneak to bulk process composter
++            BlockState newState = process(fillLevel, player, state, level, pos, compostable, itemStack);
++            if (newState == null) {
++                return InteractionResult.PASS;
+             }
++            if (level.purpurConfig.composterBulkProcess && player.isShiftKeyDown()) {
++                BlockState oldState;
++                int oldCount, newCount, oldLevel, newLevel;
++                do {
++                    oldState = newState;
++                    oldCount = itemStack.getCount();
++                    oldLevel = oldState.getValue(ComposterBlock.LEVEL);
++                    newState = process(oldLevel, player, oldState, level, pos, compostable, itemStack);
++                    if (newState == null) {
++                        return InteractionResult.PASS;
++                    }
++                    newCount = itemStack.getCount();
++                    newLevel = newState.getValue(ComposterBlock.LEVEL);
++                } while (newCount > 0 && (newCount != oldCount || newLevel != oldLevel));
++            }
++            // Purpur end - Sneak to bulk process composter
+ 
+             return InteractionResult.SUCCESS;
+         } else {
+@@ -144,6 +154,25 @@ public class ComposterBlock extends Block implements WorldlyContainerHolder {
+         }
+     }
+ 
++    // Purpur start - sneak to bulk process composter
++    private static @Nullable BlockState process(int fillLevel, Player player, BlockState state, Level level, BlockPos pos, Compostable compostable, ItemStack itemStack) {
++        if (fillLevel < 7 && level instanceof ServerLevel serverLevel) {
++            // Paper start - call compost events
++            BlockState newState = addLayer(player, state, serverLevel, pos, compostable, itemStack);
++            if (newState == null) {
++                return null;
++            }
++            // Paper end - call compost events
++
++            level.levelEvent(LevelEvent.COMPOSTER_FILL, pos, state != newState ? 1 : 0);
++            player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
++            itemStack.consume(1, player);
++            return newState;
++        }
++        return state;
++    }
++    // Purpur end - Sneak to bulk process composter
++
+     @Override
+     protected InteractionResult useWithoutItem(
+         final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
