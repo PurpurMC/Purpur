@@ -6,10 +6,10 @@ import net.minecraft.network.protocol.game.VecDelta;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.control.LookControl;
+import net.minecraft.world.entity.ai.control.StandardLookControl;
 import net.minecraft.world.entity.player.Player;
 
-public class LookControllerWASD extends LookControl {
+public class LookControllerWASD extends StandardLookControl {
     protected final Mob entity;
     private float yOffset = 0;
     private float xOffset = 0;
