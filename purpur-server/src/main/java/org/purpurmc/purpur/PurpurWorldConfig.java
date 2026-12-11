@@ -3189,12 +3189,14 @@ public class PurpurWorldConfig {
     public boolean sulfurCubeRidable = false;
     public boolean sulfurCubeRidableInWater = true;
     public boolean sulfurCubeControllable = true;
+    public boolean sulfurCubeMoveWhenBlockSwallowed = false;
     public boolean sulfurCubeTakeDamageFromWater = false;
     public boolean sulfurCubeAlwaysDropExp = false;
     private void sulfurCubeSettings() {
         sulfurCubeRidable = getBoolean("mobs.sulfur_cube.ridable", sulfurCubeRidable);
         sulfurCubeRidableInWater = getBoolean("mobs.sulfur_cube.ridable-in-water", sulfurCubeRidableInWater);
         sulfurCubeControllable = getBoolean("mobs.sulfur_cube.controllable", sulfurCubeControllable);
+        sulfurCubeMoveWhenBlockSwallowed = getBoolean("mobs.sulfur_cube.move-when-block-swallowed", sulfurCubeMoveWhenBlockSwallowed);
         sulfurCubeTakeDamageFromWater = getBoolean("mobs.sulfur_cube.takes-damage-from-water", sulfurCubeTakeDamageFromWater);
         sulfurCubeAlwaysDropExp = getBoolean("mobs.sulfur_cube.always-drop-exp", sulfurCubeAlwaysDropExp);
     }
