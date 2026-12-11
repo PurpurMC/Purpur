@@ -1772,6 +1772,33 @@ public class PurpurWorldConfig {
         frogBreedingMaxOffspring = getInt("mobs.frog.breeding.offspring.max", frogBreedingMaxOffspring);
     }
 
+    public boolean frostbiteRidable = false;
+    public boolean frostbiteRidableInWater = true;
+    public boolean frostbiteControllable = true;
+    public double frostbiteMaxHealth = 20.0D;
+    public double frostbiteScale = 1.0D;
+    public double frostbiteSpawnReinforcements = 0.1D;
+    public boolean frostbiteJockeyOnlyBaby = true;
+    public double frostbiteJockeyChance = 0.05D;
+    public boolean frostbiteJockeyTryExistingChickens = true;
+    public boolean frostbiteTakeDamageFromWater = false;
+    public boolean frostbiteAlwaysDropExp = false;
+    public Boolean frostbiteCanPickUpLoot = null;
+    private void frostbiteSettings() {
+        frostbiteRidable = getBoolean("mobs.frostbite.ridable", frostbiteRidable);
+        frostbiteRidableInWater = getBoolean("mobs.frostbite.ridable-in-water", frostbiteRidableInWater);
+        frostbiteControllable = getBoolean("mobs.frostbite.controllable", frostbiteControllable);
+        frostbiteMaxHealth = getDouble("mobs.frostbite.attributes.max_health", frostbiteMaxHealth);
+        frostbiteScale = Math.clamp(getDouble("mobs.frostbite.attributes.scale", frostbiteScale), 0.0625D, 16.0D);
+        frostbiteSpawnReinforcements = getDouble("mobs.frostbite.attributes.spawn_reinforcements", frostbiteSpawnReinforcements);
+        frostbiteJockeyOnlyBaby = getBoolean("mobs.frostbite.jockey.only-babies", frostbiteJockeyOnlyBaby);
+        frostbiteJockeyChance = getDouble("mobs.frostbite.jockey.chance", frostbiteJockeyChance);
+        frostbiteJockeyTryExistingChickens = getBoolean("mobs.frostbite.jockey.try-existing-chickens", frostbiteJockeyTryExistingChickens);
+        frostbiteTakeDamageFromWater = getBoolean("mobs.frostbite.takes-damage-from-water", frostbiteTakeDamageFromWater);
+        frostbiteAlwaysDropExp = getBoolean("mobs.frostbite.always-drop-exp", frostbiteAlwaysDropExp);
+        frostbiteCanPickUpLoot = getBooleanOrDefault("mobs.frostbite.can-pick-up-loot", frostbiteCanPickUpLoot);
+    }
+
     public boolean ghastRidable = false;
     public boolean ghastRidableInWater = true;
     public boolean ghastControllable = true;
@@ -3162,12 +3189,14 @@ public class PurpurWorldConfig {
     public boolean sulfurCubeRidable = false;
     public boolean sulfurCubeRidableInWater = true;
     public boolean sulfurCubeControllable = true;
+    public boolean sulfurCubeMoveWhenBlockSwallowed = false;
     public boolean sulfurCubeTakeDamageFromWater = false;
     public boolean sulfurCubeAlwaysDropExp = false;
     private void sulfurCubeSettings() {
         sulfurCubeRidable = getBoolean("mobs.sulfur_cube.ridable", sulfurCubeRidable);
         sulfurCubeRidableInWater = getBoolean("mobs.sulfur_cube.ridable-in-water", sulfurCubeRidableInWater);
         sulfurCubeControllable = getBoolean("mobs.sulfur_cube.controllable", sulfurCubeControllable);
+        sulfurCubeMoveWhenBlockSwallowed = getBoolean("mobs.sulfur_cube.move-when-block-swallowed", sulfurCubeMoveWhenBlockSwallowed);
         sulfurCubeTakeDamageFromWater = getBoolean("mobs.sulfur_cube.takes-damage-from-water", sulfurCubeTakeDamageFromWater);
         sulfurCubeAlwaysDropExp = getBoolean("mobs.sulfur_cube.always-drop-exp", sulfurCubeAlwaysDropExp);
     }
