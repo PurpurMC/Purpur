@@ -1,6 +1,6 @@
 # TODO
 - [ ] Look into using generator to add custom vanilla goals programmatically
-- [ ] make sure level.purpurConfig.leavesInstantDecay still works
+- [x] make sure level.purpurConfig.leavesInstantDecay still works
 - [ ] 
 
 # Notice
