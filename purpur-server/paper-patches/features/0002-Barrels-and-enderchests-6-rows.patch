@@ -4,16 +4,54 @@ Date: Thu, 23 May 2019 21:50:37 -0500
 Subject: [PATCH] Barrels and enderchests 6 rows
 
 
+diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+index 021148b6d6fe7fc6bebea5536c35de5af9e4f3ad..61c678062c9930c44aeb4355e5f8f9dc6c7bbd89 100644
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftHumanEntity.java
+@@ -367,6 +367,14 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
+         } else if (inventory instanceof CraftInventorySaddledMount craft && craft.getInventory().getOwner() instanceof CraftAbstractNautilus nautilus) {
+             this.getHandle().openNautilusInventory(nautilus.getHandle(), craft.getInventory());
+         } else {
++            // Purpur start - Barrels and enderchests 6 rows
++            if (inventory instanceof CraftInventory craft && craft.getInventory() instanceof net.minecraft.world.inventory.PlayerEnderChestContainer enderChest && !craft.isSized()) {
++                int size = enderChest.getEnderChestRows() * 9;
++                if (size < craft.getSize()) {
++                    inventory = new CraftInventory(enderChest, size);
++                }
++            }
++            // Purpur end - Barrels and enderchests 6 rows
+             MenuType<?> container = CraftContainer.getNotchInventoryType(inventory);
+             CraftHumanEntity.openCustomInventory(inventory, player, container);
+         }
+diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+index d8709f60ad7ac4224e4737c9a0f1c1a10ce9dee7..9649bc12ad17523b02da3703a8767a509242feab 100644
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -2490,6 +2490,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+ 
+     public void disconnect() {
+         this.conversationTracker.abandonAllConversations();
++        // Purpur start - Barrels and enderchests 6 rows
++        this.getHandle().getEnderChestInventory().snapshotEnderChestRows(); // PlayerList#remove saves after permissions are cleared
++        // Purpur end - Barrels and enderchests 6 rows
+         this.perm.clearPermissions();
+     }
+ 
 diff --git a/src/main/java/org/bukkit/craftbukkit/inventory/CraftContainer.java b/src/main/java/org/bukkit/craftbukkit/inventory/CraftContainer.java
-index 746143a3cfdccabb302b510663d358efb9102470..36fb9078accb165420c389ce21a8eda55673574e 100644
+index 746143a3cfdccabb302b510663d358efb9102470..1a97e5d223f5ede958b9601918c4bbd9d58e55ed 100644
 --- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftContainer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftContainer.java
-@@ -147,8 +147,19 @@ public class CraftContainer extends AbstractContainerMenu {
+@@ -147,8 +147,24 @@ public class CraftContainer extends AbstractContainerMenu {
              case PLAYER:
              case CHEST:
              case ENDER_CHEST:
 +                // Purpur start - Barrels and enderchests 6 rows
-+                this.delegate = new ChestMenu(org.purpurmc.purpur.PurpurConfig.enderChestSixRows ? net.minecraft.world.inventory.MenuType.GENERIC_9x6 : net.minecraft.world.inventory.MenuType.GENERIC_9x3, windowId, bottom, top, top.getContainerSize() / 9);
++                if (top instanceof net.minecraft.world.inventory.PlayerEnderChestContainer) {
++                    int rows = this.view.getTopInventory().getSize() / 9;
++                    this.delegate = new ChestMenu(CraftContainer.getNotchInventoryType(this.view.getTopInventory()), windowId, bottom, top, rows);
++                } else {
++                    this.delegate = new ChestMenu(org.purpurmc.purpur.PurpurConfig.enderChestSixRows ? net.minecraft.world.inventory.MenuType.GENERIC_9x6 : net.minecraft.world.inventory.MenuType.GENERIC_9x3, windowId, bottom, top, top.getContainerSize() / 9);
++                }
 +                break;
              case BARREL:
 -                this.delegate = new ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3, windowId, bottom, top, top.getContainerSize() / 9);
@@ -30,10 +68,66 @@ index 746143a3cfdccabb302b510663d358efb9102470..36fb9078accb165420c389ce21a8eda5
              case DISPENSER:
              case DROPPER:
 diff --git a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java
-index a65075cd9393e935819ac8f07b295017f6a708b3..a1e1c89786eb4278ff8ff2bfb4d97848b4da4702 100644
+index a65075cd9393e935819ac8f07b295017f6a708b3..47b9e1c9590513f2570009ef5a9b495293402891 100644
 --- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventory.java
-@@ -86,7 +86,7 @@ public class CraftInventory implements Inventory {
+@@ -35,10 +35,22 @@ import org.bukkit.inventory.ItemStack;
+ 
+ public class CraftInventory implements Inventory {
+     protected final Container inventory;
++    // Purpur start - Barrels and enderchests 6 rows
++    private final int size;
+ 
+     public CraftInventory(Container inventory) {
++        this(inventory, -1);
++    }
++
++    public CraftInventory(Container inventory, int size) {
+         this.inventory = inventory;
++        this.size = size;
++    }
++
++    public boolean isSized() {
++        return this.size >= 0;
+     }
++    // Purpur end - Barrels and enderchests 6 rows
+ 
+     public Container getInventory() {
+         return this.inventory;
+@@ -46,11 +58,21 @@ public class CraftInventory implements Inventory {
+ 
+     @Override
+     public int getSize() {
++        // Purpur start - Barrels and enderchests 6 rows
++        if (this.size >= 0) {
++            return this.size;
++        }
++        // Purpur end - Barrels and enderchests 6 rows
+         return this.getInventory().getContainerSize();
+     }
+ 
+     @Override
+     public ItemStack getItem(int index) {
++        // Purpur start - Barrels and enderchests 6 rows
++        if (this.size >= 0 && (index < 0 || index >= this.size)) {
++            return null;
++        }
++        // Purpur end - Barrels and enderchests 6 rows
+         net.minecraft.world.item.ItemStack item = this.getInventory().getItem(index);
+         return item.isEmpty() ? null : CraftItemStack.asBukkitMirror(item);
+     }
+@@ -80,13 +102,18 @@ public class CraftInventory implements Inventory {
+     @Override
+     public ItemStack[] getContents() {
+         List<net.minecraft.world.item.ItemStack> mcItems = this.getInventory().getContents();
++        // Purpur start - Barrels and enderchests 6 rows
++        if (this.size >= 0 && this.size < mcItems.size()) {
++            mcItems = mcItems.subList(0, this.size);
++        }
++        // Purpur end - Barrels and enderchests 6 rows
+ 
+         return this.asCraftMirror(mcItems);
+     }
  
      @Override
      public void setContents(ItemStack[] items) {
@@ -42,3 +136,32 @@ index a65075cd9393e935819ac8f07b295017f6a708b3..a1e1c89786eb4278ff8ff2bfb4d97848
  
          for (int i = 0; i < this.getSize(); i++) {
              if (i >= items.length) {
+@@ -99,6 +126,11 @@ public class CraftInventory implements Inventory {
+ 
+     @Override
+     public void setItem(int index, ItemStack item) {
++        // Purpur start - Barrels and enderchests 6 rows
++        if (this.size >= 0 && (index < 0 || index >= this.size)) {
++            throw new IndexOutOfBoundsException("Index: " + index + ", Size: " + this.size);
++        }
++        // Purpur end - Barrels and enderchests 6 rows
+         this.getInventory().setItem(index, CraftItemStack.asNMSCopy(item));
+     }
+ 
+@@ -259,6 +291,16 @@ public class CraftInventory implements Inventory {
+ 
+     @Override
+     public boolean isEmpty() {
++        // Purpur start - Barrels and enderchests 6 rows
++        if (this.size >= 0) {
++            for (ItemStack item : this.getContents()) {
++                if (item != null) {
++                    return false;
++                }
++            }
++            return true;
++        }
++        // Purpur end - Barrels and enderchests 6 rows
+         return this.inventory.isEmpty();
+     }
+ 
