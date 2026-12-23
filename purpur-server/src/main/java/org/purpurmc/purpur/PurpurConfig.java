@@ -621,7 +621,7 @@ public class PurpurConfig {
     }
 
     public static boolean registerMinecraftExportCommands = false;
-    private static void registerMinecraftDisabledCommands() {
+    private static void registerMinecraftExportCommands() {
         registerMinecraftExportCommands = getBoolean("settings.register-minecraft-export-commands", registerMinecraftExportCommands);
     }
 
