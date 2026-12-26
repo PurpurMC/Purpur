@@ -473,8 +473,11 @@ return this.level.purpurConfig.useInhabitedTime ? this.inhabitedTime : 0;
 The Purpur project has a `test-plugin` module for easily testing out API changes
 and additions. To use the test plugin, enable it in `test-plugin.settings.gradle.kts`,
 which will be generated after running Gradle at least once. After this, you can edit
-the test plugin, and run a server with the plugin using `./gradlew runDev` (or any
-of the other Purpur run tasks).
+the test plugin, and run a server with the plugin using either:
+
+- `./gradlew runDevServer`, or any of the other Purpur run tasks.
+- `scripts/run.sh dev`, which runs the server outside of Gradle for a proper console.
+  The other modes are `server`, `bundler` and `paperclip`.
 
 ### Publishing to Maven local (use in external plugins)
 
