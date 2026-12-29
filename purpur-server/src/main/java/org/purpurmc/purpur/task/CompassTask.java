@@ -27,17 +27,22 @@ public class CompassTask extends BossBarTask {
         tick = 0;
 
         MinecraftServer.getServer().getAllLevels().forEach((level) -> {
-            if (level.purpurConfig.compassItemShowsBossBar) {
-                level.players().forEach(player -> {
-                    if (!player.compassBar()) {
-                        if (player.getMainHandItem().getItem() != Items.COMPASS && player.getOffhandItem().getItem() != Items.COMPASS) {
-                            removePlayer(player.getBukkitEntity());
-                        } else if (!hasPlayer(player.getUUID())) {
-                            addPlayer(player.getBukkitEntity());
-                        }
-                    }
-                });
+            boolean showWhenHeld = level.purpurConfig.compassItemShowsBossBar;
+            if (!showWhenHeld && !hasPlayers()) {
+                return;
             }
+            level.players().forEach(player -> {
+                if (player.compassBar()) {
+                    return;
+                }
+                boolean shouldShow = showWhenHeld && (player.getMainHandItem().getItem() == Items.COMPASS || player.getOffhandItem().getItem() == Items.COMPASS);
+                boolean visible = hasPlayer(player.getUUID());
+                if (shouldShow && !visible) {
+                    addPlayer(player.getBukkitEntity());
+                } else if (!shouldShow && visible) {
+                    removePlayer(player.getBukkitEntity());
+                }
+            });
         });
 
         super.run();

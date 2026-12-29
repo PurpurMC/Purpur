@@ -64,6 +64,10 @@ public abstract class BossBarTask extends BukkitRunnable {
         player.showBossBar(bossbar);
     }
 
+    boolean hasPlayers() {
+        return !this.bossbars.isEmpty();
+    }
+
     public boolean hasPlayer(UUID uuid) {
         return this.bossbars.containsKey(uuid);
     }
