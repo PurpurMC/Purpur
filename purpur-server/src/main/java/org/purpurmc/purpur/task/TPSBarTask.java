@@ -9,6 +9,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class TPSBarTask extends BossBarTask {
+    private static final int HIGH_PING = 200;
     private static TPSBarTask instance;
     private double tps = 20.0D;
     private double mspt = 0.0D;
@@ -23,17 +24,18 @@ public class TPSBarTask extends BossBarTask {
 
     @Override
     BossBar createBossBar() {
-        return BossBar.bossBar(Component.text(""), 0.0F, instance().getBossBarColor(), PurpurConfig.commandTPSBarProgressOverlay);
+        return BossBar.bossBar(Component.text(""), 0.0F, getBossBarColor(0), PurpurConfig.commandTPSBarProgressOverlay);
     }
 
     @Override
     void updateBossBar(BossBar bossbar, Player player) {
-        bossbar.progress(getBossBarProgress());
-        bossbar.color(getBossBarColor());
+        int ping = player.getPing();
+        bossbar.progress(getBossBarProgress(ping));
+        bossbar.color(getBossBarColor(ping));
         bossbar.name(MiniMessage.miniMessage().deserialize(PurpurConfig.commandTPSBarTitle,
                 Placeholder.component("tps", getTPSColor()),
                 Placeholder.component("mspt", getMSPTColor()),
-                Placeholder.component("ping", getPingColor(player.getPing()))
+                Placeholder.component("ping", getPingColor(ping))
         ));
     }
 
@@ -50,18 +52,20 @@ public class TPSBarTask extends BossBarTask {
         super.run();
     }
 
-    private float getBossBarProgress() {
-        if (PurpurConfig.commandTPSBarProgressFillMode == FillMode.MSPT) {
+    private float getBossBarProgress(int ping) {
+        if (PurpurConfig.commandTPSBarProgressFillMode == FillMode.PING) {
+            return Math.clamp((float) ping / HIGH_PING, 0.0F, 1.0F);
+        } else if (PurpurConfig.commandTPSBarProgressFillMode == FillMode.MSPT) {
             return Math.max(Math.min((float) mspt / 50.0F, 1.0F), 0.0F);
         } else {
             return Math.max(Math.min((float) tps / 20.0F, 1.0F), 0.0F);
         }
     }
 
-    private BossBar.Color getBossBarColor() {
-        if (isGood(PurpurConfig.commandTPSBarProgressFillMode)) {
+    private BossBar.Color getBossBarColor(int ping) {
+        if (isGood(PurpurConfig.commandTPSBarProgressFillMode, ping)) {
             return PurpurConfig.commandTPSBarProgressColorGood;
-        } else if (isMedium(PurpurConfig.commandTPSBarProgressFillMode)) {
+        } else if (isMedium(PurpurConfig.commandTPSBarProgressFillMode, ping)) {
             return PurpurConfig.commandTPSBarProgressColorMedium;
         } else {
             return PurpurConfig.commandTPSBarProgressColorLow;
@@ -94,7 +98,7 @@ public class TPSBarTask extends BossBarTask {
         } else if (mode == FillMode.TPS) {
             return tps >= 15;
         } else if (mode == FillMode.PING) {
-            return ping < 200;
+            return ping < HIGH_PING;
         } else {
             return false;
         }
